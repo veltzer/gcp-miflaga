@@ -127,7 +127,12 @@ def redirect_to_canonical_host() -> Response | None:
 @app.route("/")
 def index() -> Response:
     """ root of the site """
-    return app.send_static_file("index.html")
+    # The card a shared link shows needs whole addresses (og:url, og:image): this site's own,
+    # as it was asked for. Behind Cloud Run's proxy the scheme is in X-Forwarded-Proto.
+    scheme = request.headers.get("X-Forwarded-Proto", request.scheme).split(",")[0].strip()
+    with open(os.path.join(HERE, "html", "index.html"), encoding="UTF8") as fp:
+        page = fp.read().replace("__ORIGIN__", f"{scheme}://{request.host}")
+    return app.response_class(page, mimetype="text/html")
 
 
 @app.route("/favicon.ico")

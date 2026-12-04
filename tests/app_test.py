@@ -24,6 +24,19 @@ def test_get() -> None:
     assert "mailto:mark.veltzer@gmail.com" in response.text
 
 
+def test_a_shared_link_shows_a_card() -> None:
+    """ The page says what a link to the site looks like when shared, with whole addresses. """
+    application = webtest.TestApp(main.app)
+
+    page = application.get("/", headers={"X-Forwarded-Proto": "https"})
+    assert "__ORIGIN__" not in page.text
+    assert '<meta property="og:image" content="https://localhost/static/social-card.png">' in page.text
+    assert '<meta name="twitter:card" content="summary_large_image">' in page.text
+    picture = application.get("/static/social-card.png")
+    assert picture.content_type == "image/png"
+    assert picture.body[:8] == b"\x89PNG\r\n\x1a\n"
+
+
 def test_canonical_host_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
     """ Any hostname but the canonical one is redirected to it. """
     monkeypatch.setitem(main.app.config, "canonical_host", "miflaga.example")
