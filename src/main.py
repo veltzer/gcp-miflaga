@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 from flask import Flask, jsonify, redirect, request
 
 if TYPE_CHECKING:
+    from flask.wrappers import Response as FlaskResponse
     from werkzeug.wrappers.response import Response
 
 # The generator behind every served name; tests pass a seeded one instead.
@@ -118,6 +119,39 @@ def make_name(words: dict[str, list[dict[str, Any]]], rng: random.Random = RNG):
         "letters": ballot_letters(noun["word"], adjective, rng),
         "kind": kind,
     }
+
+
+# What a page may load and do (the Content-Security-Policy of every HTML page).
+# Everything is the site's own, but the fonts, which are Google Fonts.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "style-src 'self' https://fonts.googleapis.com; "
+    "font-src https://fonts.gstatic.com; "
+    "object-src 'none'; "
+    "base-uri 'none'; "
+    "form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+
+
+@app.after_request
+def security_headers(response: FlaskResponse) -> FlaskResponse:
+    """
+    Headers every response carries. The CSP goes on HTML pages only: an SVG
+    under /static has its own inline <style>, which the policy would block.
+    A response that already set one of these (a user's file, served
+    sandboxed) keeps its own.
+    """
+    headers = response.headers
+    if response.mimetype == "text/html":
+        headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+    headers.setdefault("X-Frame-Options", "DENY")
+    headers.setdefault("X-Content-Type-Options", "nosniff")
+    headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    # browsers remember to use https only; said on Cloud Run, never in development
+    if "K_SERVICE" in os.environ:
+        headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    return response
 
 
 @app.before_request
