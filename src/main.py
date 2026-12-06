@@ -30,7 +30,7 @@ BUILD_INFO = os.path.join(os.path.dirname(HERE), "build_info.json")
 # Hebrew letters that may open a word (no final forms), for the ballot code.
 HEBREW_LETTERS = "אבגדהוזחטיכלמנסעפצקרשת"
 
-app = Flask(__name__, static_folder="html", static_url_path="/static")
+app = Flask(__name__)
 
 
 def load_build_info():
