@@ -74,10 +74,11 @@ def test_static_assets() -> None:
         assert response.status_int == 200
         assert response.content_type == content_type
 
+    # clients that ask for /favicon.ico without reading the page get the icon the page names
     response = application.get('/favicon.ico')
-    assert response.status_int == 302
-    assert response.location is not None
-    assert response.location.endswith("/static/favicon.svg")
+    assert response.content_type == "image/svg+xml"
+    assert response.body == application.get('/static/favicon.svg').body
+    assert "max-age=86400" in response.headers["Cache-Control"]
 
 
 def test_name_endpoint() -> None:

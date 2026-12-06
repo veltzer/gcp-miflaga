@@ -148,8 +148,14 @@ def index() -> Response:
 
 @app.route("/favicon.ico")
 def favicon() -> Response:
-    """ Browsers ask for this path by default; the icon is an SVG. """
-    return redirect("/static/favicon.svg")
+    """
+    The site's icon at the address browsers and other clients ask for without
+    reading a page's <link rel="icon">: the same SVG the pages name, which
+    every current browser takes at this address too. Kept a day.
+    """
+    response = app.send_static_file("favicon.svg")
+    response.headers["Cache-Control"] = "public, max-age=86400"
+    return response
 
 
 @app.route("/app/name")
