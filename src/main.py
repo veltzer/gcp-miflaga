@@ -163,7 +163,7 @@ def redirect_to_canonical_host() -> Response | None:
     the deploy stamp can still be asked of each address directly.
     """
     host = app.config["canonical_host"]
-    if not host or request.host == host or request.path == "/app/version":
+    if not host or request.host == host or request.path in ("/app/health", "/app/version"):
         return None
     url = urllib.parse.urlsplit(request.url)._replace(scheme="https", netloc=host).geturl()
     return redirect(url, code=308)
@@ -196,6 +196,12 @@ def favicon() -> Response:
 def name() -> Response:
     """ One freshly generated party name. """
     return jsonify(make_name(app.config["words"]))
+
+
+@app.route("/app/health", methods=["GET"])
+def health() -> Response:
+    """ The server is up and answering. """
+    return jsonify({"status": "ok"})
 
 
 @app.route("/app/version")

@@ -217,3 +217,10 @@ def test_security_headers() -> None:
         assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
         # https only is said on Cloud Run, never in development
         assert "Strict-Transport-Security" not in response.headers
+
+
+def test_health() -> None:
+    """ GET /app/health says the server is up, on any hostname. """
+    application = webtest.TestApp(main.app)
+
+    assert application.get('/app/health').json == {"status": "ok"}
