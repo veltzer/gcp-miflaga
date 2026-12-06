@@ -189,10 +189,11 @@ def test_make_name_mixes_polarity() -> None:
 
 
 def test_version() -> None:
-    """ /app/version serves the deploy stamp and the revision. """
+    """ /app/version serves the deploy stamp, when the image was built, when the server started and the revision. """
     application = webtest.TestApp(main.app)
 
     response = application.get('/app/version')
     assert response.status_int == 200
-    for key in ("deploy_date", "git_describe", "revision"):
+    for key in ("deploy_date", "git_describe", "built_at", "revision"):
         assert key in response.json
+    assert response.json["started_at"].endswith("+00:00")

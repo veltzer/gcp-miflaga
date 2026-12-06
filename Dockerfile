@@ -18,8 +18,13 @@ COPY src ./src
 # The deploy stamp is written by gcloud_deploy.sh just before deploying;
 # building without it fails on purpose so an unstamped image never ships.
 COPY build_info.json ./
+# when the image was built (UTC), for /app/version; after the stamp, which
+# is new on every deploy, so this layer is never a cached one
+RUN date --utc --iso-8601=seconds > build_time
 
 ENV PATH="/app/.venv/bin:$PATH"
 
-# Cloud Run sets PORT; default to 8080 for local `docker run`.
-CMD ["sh", "-c", "exec gunicorn -b :${PORT:-8080} -w 2 --threads 4 src.main:app"]
+# Cloud Run sets PORT; default to 8080 for local `docker run`. One process
+# with threads, and no worker timeout: Cloud Run has its own request timeout
+# and stops instances itself.
+CMD ["sh", "-c", "exec gunicorn -b :${PORT:-8080} --workers 1 --threads 8 --timeout 0 src.main:app"]

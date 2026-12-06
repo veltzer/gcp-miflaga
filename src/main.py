@@ -9,6 +9,7 @@ picks the matching form.
 """
 
 
+import datetime as dt
 import json
 import os
 import random
@@ -26,6 +27,8 @@ RNG = random.Random()
 HERE = os.path.dirname(os.path.abspath(__file__))
 # build_info.json is written next to src/, at the repo (and image) root.
 BUILD_INFO = os.path.join(os.path.dirname(HERE), "build_info.json")
+# build_time is written next to it when the image is built (Dockerfile).
+BUILD_TIME = os.path.join(os.path.dirname(HERE), "build_time")
 
 # Hebrew letters that may open a word (no final forms), for the ballot code.
 HEBREW_LETTERS = "אבגדהוזחטיכלמנסעפצקרשת"
@@ -34,12 +37,18 @@ app = Flask(__name__)
 
 
 def load_build_info():
-    """ Load the deploy stamp written by gcloud_deploy.sh; absent in dev. """
+    """ Load the deploy stamp written by gcloud_deploy.sh and built_at, when the image was built; both absent in dev. """
     try:
         with open(BUILD_INFO, encoding="UTF8") as fp:
-            return json.load(fp)
+            info = json.load(fp)
     except FileNotFoundError:
-        return {"deploy_date": "unknown", "git_describe": "dev"}
+        info = {"deploy_date": "unknown", "git_describe": "dev"}
+    try:
+        with open(BUILD_TIME, encoding="UTF8") as fp:
+            info["built_at"] = fp.read().strip()
+    except FileNotFoundError:
+        info["built_at"] = "unknown"
+    return info
 
 
 def load_words():
@@ -49,6 +58,8 @@ def load_words():
 
 
 app.config["build_info"] = load_build_info()
+# when this server started (UTC)
+app.config["started_at"] = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
 app.config["words"] = load_words()
 # The one hostname the site is served on (gcp_domain in .gcp.conf); empty in
 # dev, where the app answers on whatever host it is reached on.
@@ -149,10 +160,11 @@ def name() -> Response:
 
 @app.route("/app/version")
 def version() -> Response:
-    """ What is deployed: the deploy stamp plus the serving Cloud Run revision. """
+    """ The build serving: deploy_date and git_describe (the deploy stamp), built_at, started_at and revision. """
     info = dict(app.config["build_info"])
     # Cloud Run injects the serving revision name at runtime.
     info["revision"] = os.environ.get("K_REVISION", "local")
+    info["started_at"] = app.config["started_at"]
     return jsonify(info)
 
 
