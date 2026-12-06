@@ -46,7 +46,7 @@ def test_canonical_host_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
         other = {"HTTP_HOST": host}
         # path and query are kept
         response = application.get("/app/name?x=1", extra_environ=other)
-        assert response.status_int == 308
+        assert response.status_int == 302
         assert response.location == "https://miflaga.example/app/name?x=1"
         # the deploy stamp can still be asked of each address directly
         assert "git_describe" in application.get("/app/version", extra_environ=other).json

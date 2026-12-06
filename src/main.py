@@ -166,7 +166,9 @@ def redirect_to_canonical_host() -> Response | None:
     if not host or request.host == host or request.path in ("/app/health", "/app/version"):
         return None
     url = urllib.parse.urlsplit(request.url)._replace(scheme="https", netloc=host).geturl()
-    return redirect(url, code=308)
+    # 302, not a permanent 301/308: browsers cache a permanent redirect indefinitely, so
+    # when gcp_domain changes they would keep sending people to the old hostname.
+    return redirect(url, code=302)
 
 
 @app.route("/")
