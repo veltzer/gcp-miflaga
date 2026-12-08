@@ -8,7 +8,6 @@ word bank (src/data/words.json) carries that information and the generator
 picks the matching form.
 """
 
-
 import datetime as dt
 import json
 import os
@@ -38,7 +37,7 @@ app = Flask(__name__)
 
 
 def load_build_info():
-    """ Load the deploy stamp written by gcloud_deploy.sh and built_at, when the image was built; both absent in dev. """
+    """Load the deploy stamp written by gcloud_deploy.sh and built_at, when the image was built; both absent in dev."""
     try:
         with open(BUILD_INFO, encoding="UTF8") as fp:
             info = json.load(fp)
@@ -53,7 +52,7 @@ def load_build_info():
 
 
 def load_words():
-    """ Load the Hebrew word bank shipped next to this module. """
+    """Load the Hebrew word bank shipped next to this module."""
     with open(os.path.join(HERE, "data", "words.json"), encoding="UTF8") as fp:
         return json.load(fp)
 
@@ -68,7 +67,7 @@ app.config["canonical_host"] = os.environ.get("CANONICAL_HOST", "")
 
 
 def describe(noun: dict[str, str], descriptor: dict[str, str]) -> str:
-    """ The descriptor form that agrees with the noun in gender and number.
+    """The descriptor form that agrees with the noun in gender and number.
 
     Uninflected phrases ("לכולם") carry a single "all" form.
     """
@@ -78,14 +77,14 @@ def describe(noun: dict[str, str], descriptor: dict[str, str]) -> str:
 
 
 def initial(word: str, rng: random.Random) -> str:
-    """ The word's first letter, or a random one when it does not start with a Hebrew letter ("2026"). """
+    """The word's first letter, or a random one when it does not start with a Hebrew letter ("2026")."""
     if word[0] in HEBREW_LETTERS:
         return word[0]
     return rng.choice(HEBREW_LETTERS)
 
 
 def ballot_letters(noun: str, adjective: str, rng: random.Random) -> str:
-    """ A ballot code like the real ones: initials, sometimes a third letter. """
+    """A ballot code like the real ones: initials, sometimes a third letter."""
     letters = initial(noun, rng) + initial(adjective, rng)
     if rng.random() < 0.5:
         letters += rng.choice(HEBREW_LETTERS)
@@ -93,7 +92,7 @@ def ballot_letters(noun: str, adjective: str, rng: random.Random) -> str:
 
 
 def pick(pool: list[dict[str, Any]], rng: random.Random):
-    """ A weighted random entry; the weight defaults to 1.
+    """A weighted random entry; the weight defaults to 1.
 
     Words lifted from the names of real parties carry a heavier weight in the
     word bank so that the generated names echo names people recognize.
@@ -102,7 +101,7 @@ def pick(pool: list[dict[str, Any]], rng: random.Random):
 
 
 def make_name(words: dict[str, list[dict[str, Any]]], rng: random.Random = RNG):
-    """ Generate one party name from the word bank. """
+    """Generate one party name from the word bank."""
     if rng.random() < 0.5:
         kind = "positive-negative"
         noun = pick(words["positive_nouns"], rng)
@@ -156,7 +155,7 @@ def security_headers(response: FlaskResponse) -> FlaskResponse:
 
 @app.before_request
 def redirect_to_canonical_host() -> Response | None:
-    """ Send every other hostname to the canonical one, path and query kept.
+    """Send every other hostname to the canonical one, path and query kept.
 
     The service is also reached on its run.app hostnames and on
     miflaga.veltzer.org (see doc/addresses.md). /app/version is exempt, so
@@ -173,7 +172,7 @@ def redirect_to_canonical_host() -> Response | None:
 
 @app.route("/")
 def index() -> Response:
-    """ root of the site """
+    """root of the site"""
     # The card a shared link shows needs whole addresses (og:url, og:image): this site's own,
     # as it was asked for. Behind Cloud Run's proxy the scheme is in X-Forwarded-Proto.
     scheme = request.headers.get("X-Forwarded-Proto", request.scheme).split(",")[0].strip()
@@ -196,19 +195,19 @@ def favicon() -> Response:
 
 @app.route("/app/name")
 def name() -> Response:
-    """ One freshly generated party name. """
+    """One freshly generated party name."""
     return jsonify(make_name(app.config["words"]))
 
 
 @app.route("/app/health", methods=["GET"])
 def health() -> Response:
-    """ The server is up and answering. """
+    """The server is up and answering."""
     return jsonify({"status": "ok"})
 
 
 @app.route("/app/version")
 def version() -> Response:
-    """ The build serving: deploy_date and git_describe (the deploy stamp), built_at, started_at and revision. """
+    """The build serving: deploy_date and git_describe (the deploy stamp), built_at, started_at and revision."""
     info = dict(app.config["build_info"])
     # Cloud Run injects the serving revision name at runtime.
     info["revision"] = os.environ.get("K_REVISION", "local")
