@@ -5,17 +5,17 @@ name = "gcp-miflaga"
 version = "0.0.0"
 requires-python = ">=3.14"
 dependencies = [
-    "flask",
-    "gunicorn",
+	"flask",
+	"gunicorn",
 ]
 
 [dependency-groups]
 dev = [
-    "pyrefly",
-    "pytest",
-    "ruff",
-    "types-WebTest",
-    "webtest",
+	"pyrefly",
+	"pytest",
+	"ruff",
+	"types-WebTest",
+	"webtest",
 ]
 
 [tool.uv]
@@ -28,8 +28,8 @@ package = false
 # Warnings fail the check like errors (pyrefly lets them pass by default).
 min-severity = "warn"
 search-path = [
-    "src",
-    ".",
+	"src",
+	".",
 ]
 
 [tool.pyrefly.errors]
